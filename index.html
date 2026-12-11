@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cited By</title>
+<meta name="claude:search" content="Cited By is a higher-or-lower game about researchers. Two catalogue cards show a researcher's topic tags and five most-cited papers, and you guess whether the next one has more or fewer citations, or a higher or lower h-index. Four difficulty levels run from famous names to obscure specialists. Real OpenAlex data, styled like a library card catalogue with a walnut drawer and red stamps. Similar to higher-lower guessing games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Courier+Prime:wght@400;700&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: wry, bookish, quick; a game in a designed housing (sister of Long Tail)
+   IDEA: two catalogue cards pulled side by side, the second one's count still hidden
+   PICTURE: the pair of cards with a stamped citation count and Higher / Lower buttons between
+   COLOUR and TYPE: walnut drawer ground, card stock, stamp red, ink teal; Young Serif + Courier Prime + Work Sans
+   LAYOUT: score strip, two cards side by side (stacked on phones), run summary below */
+:root{color-scheme:light dark;
+--bg:light-dark(#e9ddd0,#1d1410);--wood:light-dark(#5a3a28,#2b1d16);--card:light-dark(#fffdf7,#f4efe3);
+--cardink:#2a2320;--ink:light-dark(#2a1c15,#efe6dc);--mute:light-dark(#6d5a4e,#b9a99b);
+--red:#c8322b;--teal:#1f6f7f;--line:light-dark(#d9cbbb,#4a372c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--wood);color:#f4e9dc;padding:18px max(5vw,16px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font:400 32px/1.05 "Young Serif",Georgia,serif;margin:0}
+header p{margin:0;color:#d8c6b4;font-size:14px}
+header .home{margin-left:auto;min-height:40px;font-size:14px;padding:0 14px;align-self:center}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,12px) 60px}
+.strip{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--wood);color:#f4e9dc;border-radius:10px;padding:10px 16px;margin-bottom:18px;font:700 15px "Courier Prime",monospace}
+.strip b{font:400 26px "Young Serif",serif;color:#fff;margin-left:6px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:16px;align-items:stretch}
+.card{background:var(--card);color:var(--cardink);border-radius:6px;padding:20px clamp(16px,2.6vw,28px) 26px;position:relative;box-shadow:0 1px 0 #0001,0 12px 30px -12px #0006;
+ background-image:repeating-linear-gradient(transparent 0 31px,#cfe0e6 31px 32px);background-position:0 64px;transition:transform .45s,opacity .45s}
+.card:before{content:"";position:absolute;left:50%;bottom:8px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 3px #0005}
+.card.out{transform:translateX(-30px);opacity:0}.card.in{transform:translateX(30px);opacity:0}
+.meta{display:flex;justify-content:space-between;gap:8px;font:700 13px "Courier Prime",monospace;color:#7a1f1a;border-bottom:2px solid #e2a9a4;padding-bottom:6px;margin-bottom:10px}
+.name{font:400 clamp(24px,3vw,32px)/1.08 "Young Serif",Georgia,serif;margin:4px 0 2px;text-wrap:balance}
+.inst{font-size:14px;color:#5d5048;margin-bottom:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tags span{font-size:13px;line-height:1.25;background:#e4eef0;color:#174f5a;border-radius:4px;padding:3px 8px}
+.num{font:400 clamp(30px,4vw,44px)/1 "Young Serif",serif;color:var(--red);margin:4px 0}
+.num small{font:700 14px "Courier Prime",monospace;color:#7a1f1a;margin-left:6px}
+.sub{font:400 14px "Courier Prime",monospace;color:#5d5048}
+ol.papers{margin:12px 0 0;padding-left:1.3em;font-size:14px;line-height:1.35}
+ol.papers li{margin-bottom:9px}
+ol.papers .pm{display:block;font:400 13px "Courier Prime",monospace;color:#6d5a4e}
+.mid{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:12px;text-align:center}
+.q{font:400 18px/1.25 "Young Serif",serif}
+button{font:600 16px "Work Sans",sans-serif;min-height:48px;padding:0 18px;border-radius:6px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button.alt{background:var(--teal)}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.stamp{display:inline-block;border:3px solid var(--red);color:var(--red);font:700 18px "Courier Prime",monospace;padding:2px 10px;transform:rotate(-4deg);margin:6px auto;letter-spacing:.02em}
+.stamp.ok{border-color:var(--teal);color:var(--teal)}
+.hidden{font:400 clamp(30px,4vw,44px)/1 "Young Serif",serif;color:#b9aa95;margin:4px 0}
+.intro{font-size:17px;max-width:64ch}.intro ol{padding-left:1.2em}
+.intro h2{font:400 clamp(28px,4vw,40px)/1.1 "Young Serif",serif;margin:6px 0 12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0 22px}
+.opts button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:8px 14px;line-height:1.25}
+.opts button.ghost{color:var(--cardink)}.opts small{font-weight:400;font-size:13px;opacity:.85}
+.lbl{font:700 14px "Courier Prime",monospace;color:#7a1f1a;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+td,th{padding:7px 6px;border-bottom:1px solid #d9cbbb;text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.share{font:400 15px/1.5 "Courier Prime",monospace;background:#f1eadc;padding:14px;border-radius:6px;white-space:pre-wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:13px;color:var(--mute);margin-top:24px;max-width:80ch}
+.load{font:400 18px "Courier Prime",monospace;padding:40px 0;text-align:center}
+@media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.mid{flex-direction:row;flex-wrap:wrap;justify-content:center}.mid .q{flex-basis:100%}.mid button{flex:1 1 130px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Cited By</h1><p>Higher or lower, with real citation records.</p><button class="ghost home" id="home" hidden>← Back to start</button></header>
+<main id="app"></main>
+<script>
+{
+// Snapshot pulled from OpenAlex on 11 Dec 2026. Used whenever the page can't reach api.openalex.org itself.
+let POOL=[],FAM=[];
+const LEVELS={easy:{n:"Easy",d:"household names",lo:25,hi:1e9},med:{n:"Medium",d:"known in their field",lo:10,hi:24},hard:{n:"Hard",d:"deep cuts",lo:6,hi:9},expert:{n:"Expert",d:"anyone on OpenAlex",lo:0,hi:0}};
+const src=()=>L==="expert"?POOL:FAM.filter(r=>r.s>=LEVELS[L].lo&&r.s<=LEVELS[L].hi);
+const FIELDS=[["",  "All fields"],[27,"Medicine"],[20,"Economics"],[17,"Computer science"],[32,"Psychology"],[31,"Physics"],[16,"Chemistry"],[13,"Biology"],[33,"Social sciences"],[26,"Mathematics"],[28,"Neuroscience"],[12,"Humanities"],[22,"Engineering"],[23,"Environment"]];
+const METRICS={c:{n:"Citations",u:"citations",short:"cites"},h:{n:"h-index",u:"h-index",short:"h"}};
+const API="https://api.openalex.org";
+const fmt=n=>Number(n).toLocaleString("en-US");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app=document.getElementById("app"),home=document.getElementById("home");
+const shuffle=a=>{const b=a.slice();for(let k=b.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[b[k],b[j]]=[b[j],b[k]]}return b};
+let L="easy",LIVE=false,M="c",FK="",FN="All fields",live=null,deck=[],cur=null,nxt=null,streak=0,log=[],busy=false;
+const val=r=>M==="c"?r.c:r.h;
+// a pair is only fair if the gap is big enough to judge: 25% for citations, 3 points and 12% for h-index
+const fair=(a,b)=>{const x=val(a),y=val(b);return M==="c"?Math.max(x,y)/Math.max(1,Math.min(x,y))>=1.25:Math.abs(x-y)>=Math.max(3,.12*Math.max(x,y))};
+let best={};try{best=JSON.parse(localStorage.getItem("cb-best")||"{}")}catch(e){}
+home.onclick=()=>{busy=false;intro()};
+
+// ---- live OpenAlex (works when the page is hosted somewhere that allows outside requests) ----
+async function j(path){const r=await fetch(API+path);if(!r.ok)throw new Error(r.status);return r.json()}
+async function probe(){if(live!==null)return live;try{await Promise.race([j("/authors?per_page=1&select=id"),new Promise((_,x)=>setTimeout(()=>x(),4000))]);live=true}catch(e){live=false}return live}
+const BANDS=["2000-10000","10001-40000","40001-3000000"];
+async function liveDeck(fid){const seed=Math.floor(Math.random()*1e6),out=[];
+ const lists=await Promise.all(BANDS.map(b=>j(`/authors?filter=cited_by_count:${b},has_orcid:true,works_count:>15${fid?`,topics.field.id:${fid}`:""}&sample=25&seed=${seed}&per_page=25&select=id,display_name,cited_by_count,summary_stats,topics,last_known_institutions,works_count`)));
+ for(const l of lists)for(const a of l.results){if(!a.topics?.length)continue;if(fid&&a.topics[0].field.id.split("/").pop()!==String(fid))continue;
+  const inst=(a.last_known_institutions||[])[0]||{};
+  out.push({id:a.id.split("/").pop(),n:a.display_name,f:fid?FN:a.topics[0].field.display_name,c:a.cited_by_count,h:a.summary_stats.h_index,w:a.works_count,i:inst.display_name||"",cc:inst.country_code||"",t:a.topics.slice(0,4).map(t=>t.display_name),p:null})}
+ return shuffle(out)}
+async function papers(r){if(r.p)return r;const w=await j(`/works?filter=author.id:${r.id}&sort=cited_by_count:desc&per_page=5&select=title,publication_year,cited_by_count,primary_location,authorships`);
+ r.p=w.results.map(x=>[x.title||"Untitled",x.publication_year,x.cited_by_count,x.primary_location?.source?.display_name||"",(x.authorships||[]).length]);return r}
+
+// ---- deck handling ----
+async function draw(from){for(let k=0;k<deck.length;k++){const r=deck[k];if(!from||fair(from,r)){deck.splice(k,1);if(LIVE){try{await papers(r)}catch(e){continue}if(r.p.length<3)continue}return r}}
+ return deck.shift()||null}
+async function start(){busy=true;streak=0;log=[];app.innerHTML=`<div class="load">Pulling cards from the catalogue…</div>`;home.hidden=false;
+ const useLive=L==="expert"&&await probe();try{if(useLive)deck=await liveDeck(FK);else throw 0}catch(e){deck=shuffle(src().filter(r=>!FK||r.f===FN))}LIVE=useLive&&deck.length>0&&!deck[0].s&&deck[0].p===null;
+ cur=await draw(null);nxt=await draw(cur);busy=false;
+ if(!cur||!nxt){app.innerHTML=`<div class="load">Not enough researchers for this field yet.</div>`;return}render()}
+
+const papersHTML=(r,show)=>`<ol class="papers">${(r.p||[]).slice(0,5).map(([t,y,c,v,a])=>`<li>${esc(t)}<span class="pm">${esc([v,y,a>=100?"100+ authors":a>1?a+" authors":"sole author"].filter(Boolean).join(" · "))}${show?` · ${fmt(c)} cites`:""}</span></li>`).join("")}</ol>`;
+const cardHTML=(r,show,id,label)=>`<div class="card" id="${id}"><div class="meta"><span>${label}</span><span>${esc(r.f)}</span></div>
+ <div class="name">${esc(r.n)}</div><div class="inst">${esc([r.i,r.cc].filter(Boolean).join(", "))}${r.w?` · ${fmt(r.w)} works`:""}</div>
+ <div class="tags">${r.t.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+ ${show?`<div class="num">${fmt(val(r))}<small>${METRICS[M].u}</small></div><div class="sub">${M==="c"?`h-index ${r.h}`:`${fmt(r.c)} citations`}</div>`:`<div class="hidden" id="hid">?</div><div class="sub">${METRICS[M].u} hidden</div>`}
+ ${papersHTML(r,show)}</div>`;
+function render(){const b=best[M+L+FK]||0;
+ app.innerHTML=`<div class="strip"><span>Streak<b id="st">${streak}</b></span><span>${LEVELS[L].n} · ${esc(FN)} · ${METRICS[M].n}</span><span>Best<b>${b}</b></span></div>
+ <div class="pair">${cardHTML(cur,true,"ca","Known")}
+ <div class="mid" id="mid"><div class="q">Does <strong>${esc(nxt.n)}</strong> have more ${METRICS[M].u==="h-index"?"h-index":"citations"}?</div>
+ <button id="hi">Higher</button><button class="alt" id="lo">Lower</button></div>
+ ${cardHTML(nxt,false,"cb","Next card")}</div>
+ <p class="note">${LIVE?"Live from OpenAlex.":L==="expert"?`From a snapshot of ${fmt(POOL.length)} random OpenAlex researchers (11 Dec 2026), because this page can't reach OpenAlex directly.`:`${LEVELS[L].n} deck: researchers with ${L==="easy"?"25 or more":L==="med"?"10 to 24":"6 to 9"} Wikipedia language editions, with OpenAlex records from 11 Dec 2026.`} Paper citation counts on the hidden card stay hidden. Equal values count as right either way.</p>`;
+ document.getElementById("hi").onclick=()=>guess(1);document.getElementById("lo").onclick=()=>guess(-1);document.getElementById("hi").focus()}
+document.addEventListener("keydown",e=>{if(busy||!document.getElementById("hi"))return;if(e.key==="ArrowUp"||e.key==="h"){e.preventDefault();guess(1)}if(e.key==="ArrowDown"||e.key==="l"){e.preventDefault();guess(-1)}});
+function countUp(el,to){const t0=performance.now(),d=matchMedia("(prefers-reduced-motion: reduce)").matches?0:700;
+ const step=t=>{const k=d?Math.min(1,(t-t0)/d):1;el.textContent=fmt(Math.round(to*(1-(1-k)**3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+async function guess(dir){if(busy)return;busy=true;const a=val(cur),b=val(nxt);const ok=b===a||(dir>0?b>a:b<a);
+ log.push({a:cur,b:nxt,dir,ok});
+ document.querySelectorAll("#mid button").forEach(x=>x.disabled=true);
+ const h=document.getElementById("hid");h.style.color="var(--red)";countUp(h,b);
+ const cb=document.getElementById("cb");cb.querySelector(".sub").textContent=M==="c"?`h-index ${nxt.h}`:`${fmt(nxt.c)} citations`;
+ cb.querySelector("ol.papers").outerHTML=papersHTML(nxt,true);
+ document.getElementById("mid").insertAdjacentHTML("beforeend",`<div class="stamp${ok?" ok":""}">${ok?"CORRECT":"WRONG"}</div>`);
+ if(!ok){setTimeout(over,1400);return}
+ streak++;document.getElementById("st").textContent=streak;saveBest();
+ const n2=await draw(nxt);await new Promise(r=>setTimeout(r,1300));
+ if(!n2){over(true);return}
+ const ca=document.getElementById("ca");ca.classList.add("out");await new Promise(r=>setTimeout(r,350));
+ cur=nxt;nxt=n2;busy=false;render();const c2=document.getElementById("cb");c2.classList.add("in");requestAnimationFrame(()=>requestAnimationFrame(()=>c2.classList.remove("in")))}
+function saveBest(){const k=M+L+FK;if(!(best[k]>=streak)){best[k]=streak;try{localStorage.setItem("cb-best",JSON.stringify(best))}catch(e){}}}
+function over(cleared){busy=true;saveBest();const txt=`Cited By · ${LEVELS[L].n} · ${FN} · ${METRICS[M].n}\n${log.map(r=>r.ok?"🟩":"🟥").join("")}  streak ${streak}`;
+ const miss=log.find(r=>!r.ok);
+ app.innerHTML=`<div class="card"><div class="meta"><span>RUN COMPLETE</span><span>Streak ${streak}</span></div>
+ <div class="intro"><h2>${cleared?"You emptied the drawer.":streak>=15?"Tenure-track instincts.":streak>=7?"A solid reviewer.":streak>=3?"Promising postdoc.":"Desk rejected."}</h2>
+ ${miss?`<p>${esc(miss.b.n)} has ${M==="c"?`${fmt(miss.b.c)} citations, ${miss.b.c>miss.a.c?"more":"fewer"}`:`an h-index of ${miss.b.h}, ${miss.b.h>miss.a.h?"higher":"lower"}`} than ${esc(miss.a.n)} (${fmt(val(miss.a))}).</p>`:""}</div>
+ <table><thead><tr><th>Known</th><th>Next</th><th class="n">${METRICS[M].n}</th><th class="n">Call</th></tr></thead><tbody>
+ ${log.map(r=>`<tr><td>${esc(r.a.n)}</td><td>${esc(r.b.n)}</td><td class="n">${fmt(val(r.a))} → ${fmt(val(r.b))}</td><td class="n">${r.dir>0?"Higher":"Lower"} ${r.ok?"✓":"✗"}</td></tr>`).join("")}</tbody></table>
+ <div class="share">${esc(txt)}</div>
+ <div class="row"><button id="ag">Play again</button><button class="ghost" id="cp">Copy result</button><button class="ghost" id="ch">Change field</button></div></div>`;
+ document.getElementById("ag").onclick=start;document.getElementById("ch").onclick=intro;
+ document.getElementById("cp").onclick=async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent="Copied"}catch(err){e.target.textContent="Select the text above to copy"}};
+ document.getElementById("ag").focus()}
+function intro(){home.hidden=true;busy=false;
+ const S=src(),cnt=f=>f?S.filter(r=>r.f===f).length:S.length,lv=L==="expert"&&live;
+ app.innerHTML=`<div class="card"><div class="meta"><span>CATALOGUE DRAWER 002</span><span>Higher or lower</span></div><div class="intro">
+ <h2>Who has the bigger footprint?</h2>
+ <ol><li>The left card shows a researcher, their topic tags, their five most-cited papers and their score.</li>
+ <li>The right card hides the score. Judge from the papers and tags: higher or lower?</li>
+ <li>Get it right and the next card slides in. One wrong call ends the run. Arrow keys work too.</li></ol>
+ <p>Fame sets the difficulty. Easy to Hard use researchers with Wikipedia pages, ranked by how many languages cover them. Expert draws anyone from OpenAlex across three citation bands.</p></div>
+ <div class="lbl">Difficulty</div><div class="opts">${Object.entries(LEVELS).map(([k,l])=>`<button class="${k===L?"":"ghost"} lev" data-k="${k}">${l.n}<small>${l.d}</small></button>`).join("")}</div>
+ <div class="lbl">Score by</div><div class="opts">${Object.entries(METRICS).map(([k,m])=>`<button class="${k===M?"":"ghost"} met" data-k="${k}">${m.n}<small>${k==="c"?"total citations of all works":"h papers with at least h citations"}</small></button>`).join("")}</div>
+ <div class="lbl">Field</div><div class="opts">${FIELDS.map(([id,n])=>`<button class="${String(id)===String(FK)?"":"ghost"} fld" data-k="${id}" data-n="${esc(n)}" ${!lv&&cnt(id?n:"")<6?"disabled":""}>${esc(n)}<small>${lv?"live":!lv&&cnt(id?n:"")<6?"too few at this level":fmt(cnt(id?n:""))+" researchers"}${best[M+L+id]?` · best ${best[M+L+id]}`:""}</small></button>`).join("")}</div>
+ <button id="go">Deal the cards</button></div>`;
+ document.querySelectorAll(".lev").forEach(b=>b.onclick=()=>{L=b.dataset.k;if(L!=="expert"&&FK&&src().filter(r=>r.f===FN).length<6){FK="";FN="All fields"}intro()});
+ document.querySelectorAll(".met").forEach(b=>b.onclick=()=>{M=b.dataset.k;intro()});
+ document.querySelectorAll(".fld").forEach(b=>b.onclick=()=>{FK=b.dataset.k;FN=b.dataset.n;intro()});
+ document.getElementById("go").onclick=start}
+app.innerHTML=`<div class="load">Opening the drawer…</div>`;
+Promise.all([fetch("pool.json").then(r=>r.json()).then(d=>{POOL=d}).catch(()=>{}),fetch("famous.json").then(r=>r.json()).then(d=>{FAM=d}).catch(()=>{}),probe()]).then(()=>{if(!FAM.length&&!POOL.length){app.innerHTML=`<div class="load">The card file didn't load. Reload the page to try again.</div>`;return}intro()});
+}
+</script>
+</body>
+</html>
