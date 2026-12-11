@@ -28,5 +28,8 @@ best={}
 for r in out:
     if r["q"] not in best or r["c"]>best[r["q"]]["c"]: best[r["q"]]=r
 out=list(best.values())
+img=portraits([r["q"] for r in out])
+for r in out:
+    if r["q"] in img: r["img"]=img[r["q"]]
 if len(out)<2000: raise SystemExit(f"only {len(out)} famous researchers, keeping the old file")
 json.dump(out,open(os.path.join(ROOT,"famous.json"),"w"),ensure_ascii=False,separators=(",",":"));print("famous",len(out))

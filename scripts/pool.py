@@ -13,7 +13,11 @@ for fid,fn in FN.items():
     print(fn,len(todo),file=sys.stderr)
 def one(x):
     a,fn=x;ws=top5(a["id"].split("/")[-1])
-    return card(a,ws,fn) if len(ws)>=3 else None
+    if len(ws)<3: return None
+    # drop profiles whose fame is mostly 100+-author consortium papers, or where citations are far out of line
+    # with the h-index (usually a merged or split profile)
+    if sum(p[4]>=100 for p in ws)>=3 or a["cited_by_count"]>40*a["summary_stats"]["h_index"]**2: return None
+    return card(a,ws,fn)
 with ThreadPoolExecutor(5) as ex: out=[r for r in ex.map(one,todo.values()) if r]
-if len(out)<1000: raise SystemExit(f"only {len(out)} researchers, keeping the old file")
+if len(out)<800: raise SystemExit(f"only {len(out)} researchers, keeping the old file")
 json.dump(out,open(os.path.join(ROOT,"pool.json"),"w"),ensure_ascii=False,separators=(",",":"));print("pool",len(out))
