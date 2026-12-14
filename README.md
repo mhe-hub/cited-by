@@ -8,3 +8,4 @@ A higher-or-lower game about researchers. Each card shows a researcher's topic t
 - `scripts/` – the scripts that rebuild both files. `.github/workflows/refresh.yml` reruns them every Monday.
 
 Data: [OpenAlex](https://openalex.org) (CC0) and [Wikidata](https://www.wikidata.org) (CC0).
+- `inst/` – institution decks: `I94624287.json` (University of Twente, current affiliation, 1,000+ citations) and `htsr.json` (the HTSR department staff list, matched to OpenAlex by `scripts/htsr.py`). On the hosted site any other institution can be searched live.
