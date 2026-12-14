@@ -28,6 +28,10 @@ jobs:
         run: |
           python scripts/institution.py I94624287 1000
           python scripts/htsr.py
+      - name: Add topics for topic search
+        env:
+          OPENALEX_KEY: ${{ secrets.OPENALEX_KEY }}
+        run: python scripts/topics.py
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
