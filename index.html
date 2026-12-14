@@ -77,6 +77,16 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .ipick{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-width:520px}.ipick select,.ipick input{font:16px "Work Sans",sans-serif;min-height:44px;padding:6px 10px;border:2px solid #b9aa95;border-radius:6px;background:#fff;color:#222}
 #ires{display:grid;gap:6px}#ires button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:44px;padding:6px 12px;line-height:1.2;color:var(--cardink)}#ires button:not(.ghost){color:#fff}#ires small{font-weight:400;font-size:12.5px;opacity:.8}
 .daily.inst .ipick select#ifld{border-color:#9cc3cb}
+.area{background:#f3ede1;border-radius:8px;padding:12px 14px;margin:6px 0 16px;display:grid;gap:10px}
+.acur{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.acur b{font:400 20px "Young Serif",serif}.acur small{font:700 12px "Courier Prime",monospace;color:#7a1f1a;margin-left:4px}.acn{font-size:14px;color:var(--soft)}.ax.alt2{margin-left:0;background:var(--teal);color:#fff;border-color:var(--teal)}.ax{min-height:36px;padding:0 12px;font-size:14px;margin-left:auto;color:var(--cardink)}
+.combo{position:relative}.combo input{width:100%;font:16px "Work Sans",sans-serif;min-height:48px;padding:8px 12px;border:2px solid #b9aa95;border-radius:6px;background:#fff;color:#222}.combo input:focus{outline:3px solid var(--teal);outline-offset:1px}
+#alist{position:absolute;z-index:10;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:#fff;color:#222;border:1px solid #cbbfae;border-radius:8px;box-shadow:0 14px 30px -10px #0006;max-height:min(60vh,420px);overflow:auto}
+#alist li[role=option]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:7px 10px;border-radius:6px;cursor:pointer}
+#alist li.act{background:#e4eef0}#alist li.off{opacity:.5}
+#alist .an{font-weight:500}#alist .ap{grid-column:1;font-size:12.5px;color:#6d5a4e}#alist .ac{grid-row:1/3;grid-column:2;align-self:center;font:700 13px "Courier Prime",monospace;color:#174f5a}
+#alist .ag{font:700 11.5px "Courier Prime",monospace;color:#7a1f1a;padding:8px 10px 2px;text-transform:none}#alist .none{padding:10px;font-size:14px;color:#6d5a4e}
+#alist mark{background:#fde9a8;color:inherit;border-radius:2px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}.qc{min-height:36px;padding:4px 11px;font:500 14px "Work Sans",sans-serif;background:#fff;color:var(--cardink);border:1px solid #cbbfae;border-radius:18px}.qc small{color:#6d5a4e;font-weight:400;margin-left:2px}.qc.on{background:var(--teal);color:#fff;border-color:var(--teal)}.qc.on small{color:#d6ecef}.qc:disabled{opacity:.4}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{min-height:34px;padding:4px 10px;font:500 13.5px "Work Sans",sans-serif;background:#e4eef0;color:#174f5a;border-radius:16px}.chip small{opacity:.7;margin-left:4px}.chips span{font-size:13px;align-self:center}
 .topics b.mt{font-weight:600;background:#e4eef0;border-radius:3px;padding:0 4px}
 .icnt{font-size:13.5px;color:var(--soft);line-height:1.35}
@@ -108,6 +118,40 @@ td.n,th.n{text-align:right;white-space:nowrap}
 let POOL=[],FAM=[],INSTS=[],INST=null,IF="",IQ="",FQ="",TOPICS=null;
 async function loadTopics(){if(!TOPICS){try{TOPICS=await fetch("inst/topics.json").then(r=>r.json())}catch(e){TOPICS={}}}return TOPICS}
 let HITS=null;
+// ---- area: one search over fields, subfields and topics (OpenAlex hierarchy), with counts at the chosen level ----
+const fidOf=n=>{const f=FIELDS.find(x=>x[1]===n);return f&&f[0]?f[0]:""};
+const areaLabel=a=>!a?"All fields":a.n;
+function areaTopics(a){if(!a||a.t==="f"||!TOPICS)return null;if(a.t==="t")return new Set([a.k]);return new Set(Object.keys(TOPICS).filter(k=>TOPICS[k][1]===a.n))}
+const areaPool=(rs,a=S.A)=>{if(!a)return rs;if(a.t==="f")return rs.filter(r=>r.f===a.n);const ts=areaTopics(a)||new Set();return rs.filter(r=>(r.ta||[]).some(k=>ts.has(k)))};
+const goOK=lv=>S.L==="expert"&&lv?true:areaPool(src()).length>=4;
+const KIND={f:"Field",s:"Subfield",t:"Topic"};
+function suggest(q){const ws=qwords(q);if(!ws.length||!TOPICS)return[];const base=src(),has=s=>ws.every(w=>s.toLowerCase().includes(w)),fc={},sc={},tc={},sfF={};
+ base.forEach(r=>{fc[r.f]=(fc[r.f]||0)+1;const seen=new Set();(r.ta||[]).forEach(k=>{const v=TOPICS[k];if(!v)return;tc[k]=(tc[k]||0)+1;if(!seen.has(v[1])){seen.add(v[1]);sc[v[1]]=(sc[v[1]]||0)+1}})});
+ for(const k in TOPICS)sfF[TOPICS[k][1]]=TOPICS[k][2];
+ const rank=(n,c)=>(n.toLowerCase().startsWith(ws[0])?0:1)*1e6-c;
+ const F=Object.keys(fc).filter(has).map(n=>({t:"f",n,c:fc[n],p:"Field"})).sort((a,b)=>rank(a.n,a.c)-rank(b.n,b.c)).slice(0,3);
+ const Sb=Object.keys(sc).filter(has).map(n=>({t:"s",n,c:sc[n],p:sfF[n]})).sort((a,b)=>rank(a.n,a.c)-rank(b.n,b.c)).slice(0,4);
+ const T=Object.keys(tc).map(k=>{const v=TOPICS[k];if(has(v[0]))return{t:"t",n:v[0],k,c:tc[k],p:`${v[2]} › ${v[1]}`};const kw=v[3].find(has);return kw?{t:"t",n:v[0],k,c:tc[k],p:`${v[2]} › ${v[1]}`,kw}:null}).filter(Boolean).sort((a,b)=>(a.kw?1:0)-(b.kw?1:0)||rank(a.n,a.c)-rank(b.n,b.c)).slice(0,7);
+ return[...F,...Sb,...T]}
+const mark=(s,q)=>{let h=esc(s);for(const w of qwords(q))h=h.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>");return h};
+function areaHTML(lv){const n=areaPool(src()).length,base=src();
+ return `<div class="area"><div class="acur"><span>Playing <b>${esc(areaLabel(S.A))}</b>${S.A&&S.A.t!=="f"?` <small>${KIND[S.A.t].toLowerCase()}</small>`:""}</span><span class="acn">${S.L==="expert"&&lv?"live from OpenAlex":`${fmt(n)} researchers at ${LEVELS[S.L].n}`}</span>${!goOK(lv)?(()=>{const alt=Object.keys(LEVELS).filter(k=>k!==S.L).map(k=>[k,areaPool(srcL(k)).length]).sort((a,b)=>b[1]-a[1])[0];return alt&&alt[1]>=4?`<button type="button" class="ax alt2" id="alt" data-k="${alt[0]}">Only ${fmt(n)} here. Play ${LEVELS[alt[0]].n} (${fmt(alt[1])})</button>`:`<span class="acn">Too few researchers for a run.</span>`})():""}${S.A?`<button type="button" class="ghost ax" id="ax">Clear</button>`:""}</div>
+ <div class="combo"><input id="aq" role="combobox" aria-expanded="false" aria-controls="alist" aria-autocomplete="list" autocomplete="off" placeholder="Search a field, subfield or topic: health economics, CRISPR, preference…"><ul id="alist" role="listbox" hidden></ul></div>
+ <div class="quick">${FIELDS.map(([id,nm])=>{const c=id?base.filter(r=>r.f===nm).length:base.length,on=id?S.A&&S.A.t==="f"&&S.A.n===nm:!S.A;return `<button type="button" class="qc${on?" on":""}" data-n="${esc(nm)}" ${!lv&&c<4?"disabled":""}>${esc(nm)} <small>${S.L==="expert"&&lv?"":fmt(c)}</small></button>`}).join("")}</div></div>`}
+function bindArea(){const aq=document.getElementById("aq"),al=document.getElementById("alist");let items=[],act=-1;
+ const pickA=a=>{S.A=a;intro();const q=document.getElementById("aq");if(q)q.focus()};
+ document.getElementById("ax")?.addEventListener("click",()=>pickA(null));
+ document.getElementById("alt")?.addEventListener("click",e=>{S.L=e.currentTarget.dataset.k;intro()});
+ document.querySelectorAll(".qc").forEach(b=>b.onclick=()=>pickA(b.dataset.n==="All fields"?null:{t:"f",n:b.dataset.n}));
+ const show=()=>{const q=aq.value;items=suggest(q);act=items.length?0:-1;let last="";
+  al.innerHTML=items.length?items.map((it,i)=>{const h=it.t!==last?`<li class="ag" role="presentation">${KIND[it.t]}s</li>`:"";last=it.t;const off=it.c<4&&!(S.L==="expert"&&live);
+   return h+`<li role="option" id="ao${i}" data-i="${i}" class="${i===act?"act":""}${off?" off":""}" aria-selected="${i===act}"><span class="an">${mark(it.n,q)}</span><span class="ap">${it.kw?`keyword “${mark(it.kw,q)}” · `:""}${esc(it.p)}</span><span class="ac">${fmt(it.c)}</span></li>`}).join(""):(qwords(q).length?`<li class="none">Nothing at this level matches “${esc(q)}”. Try another word or level.</li>`:"");
+  al.hidden=!al.innerHTML;aq.setAttribute("aria-expanded",String(!al.hidden));aq.setAttribute("aria-activedescendant",act>=0?"ao"+act:"");
+  al.querySelectorAll("li[role=option]").forEach(li=>li.onmousedown=e=>{e.preventDefault();pickA(items[+li.dataset.i])})};
+ const move=d=>{if(!items.length)return;act=(act+d+items.length)%items.length;al.querySelectorAll("li[role=option]").forEach((li,i)=>{li.classList.toggle("act",i===act);li.setAttribute("aria-selected",String(i===act))});aq.setAttribute("aria-activedescendant","ao"+act);document.getElementById("ao"+act)?.scrollIntoView({block:"nearest"})};
+ let tm=0;aq.oninput=()=>{clearTimeout(tm);tm=setTimeout(show,120)};
+ aq.onkeydown=e=>{if(e.key==="ArrowDown"){e.preventDefault();e.stopPropagation();move(1)}else if(e.key==="ArrowUp"){e.preventDefault();e.stopPropagation();move(-1)}else if(e.key==="Enter"){e.preventDefault();if(act>=0)pickA(items[act])}else if(e.key==="Escape"){al.hidden=true;aq.setAttribute("aria-expanded","false")}};
+ aq.onblur=()=>setTimeout(()=>{al.hidden=true;aq.setAttribute("aria-expanded","false")},150);aq.onfocus=()=>{const y=aq.getBoundingClientRect().top;if(y>innerHeight*.45)window.scrollBy({top:y-90,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});if(aq.value)show()}}
 // list the matching topics as buttons with how many researchers each has; clicking one narrows the search to it
 function chips(el,base,q,n,extra,pickFn){const h=[...topicHits(q)].map(k=>[k,base.filter(r=>(r.ta||[]).includes(k)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  el.innerHTML=h.length?`<div>${fmt(n)} researchers${extra}. Matching topics:</div><div class="chips">${h.slice(0,10).map(([k,c])=>`<button type="button" class="chip" data-q="${esc(TOPICS[k][0])}">${esc(TOPICS[k][0])} <small>${c}</small></button>`).join("")}${h.length>10?`<span>+${h.length-10} more</span>`:""}</div>`:"No topic matches. Try another word.";
@@ -118,7 +162,7 @@ const STOPW=new Set(["research","studies","study","science","sciences","analysis
 const qwords=q=>(q.toLowerCase().match(/[a-z\u00c0-\u024f]+/g)||[]).filter(w=>!STOPW.has(w)&&w.length>2);
 function topicHits(q){const ws=qwords(q),out=new Set();if(!ws.length||!TOPICS)return out;for(const k in TOPICS){const v=TOPICS[k],hay=(v[0]+"|"+v[1]+"|"+v[2]+"|"+v[3].join("|")).toLowerCase();if(ws.every(w=>hay.includes(w)))out.add(k)}return out}
 const inPool=(m)=>{const h=IQ?topicHits(IQ):null;return m.r.filter(r=>(!IF||r.f===IF)&&(!h||(r.ta||[]).some(t=>h.has(t))))};
-const LEVELS={easy:{n:"Easy",d:"household names",lo:25,hi:1e9},med:{n:"Medium",d:"known in their field",lo:10,hi:24},hard:{n:"Hard",d:"deep cuts",lo:6,hi:9},expert:{n:"Expert",d:"anyone on OpenAlex",lo:0,hi:0}};
+const LEVELS={easy:{n:"Easy",d:"household names",lo:25,hi:1e9},med:{n:"Medium",d:"known in their field",lo:10,hi:24},hard:{n:"Hard",d:"deep cuts",lo:6,hi:9},expert:{n:"Expert",d:"anyone on OpenAlex",lo:0,hi:0},mix:{n:"Mixed",d:"every deck at once",lo:0,hi:0}};
 const FIELDS=[["","All fields"],[27,"Medicine"],[20,"Economics"],[17,"Computer science"],[32,"Psychology"],[31,"Physics"],[16,"Chemistry"],[13,"Biology"],[33,"Social sciences"],[26,"Mathematics"],[28,"Neuroscience"],[12,"Humanities"],[22,"Engineering"],[23,"Environment"]];
 const METRICS={c:{n:"Citations",u:"citations"},h:{n:"h-index",u:"h-index"}};
 const API="https://api.openalex.org",LIVES=3,DAILY_N=10,YEAR=new Date().getFullYear();
@@ -130,10 +174,12 @@ const rng=seed=>{let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h
 const shuffle=(a,r=Math.random)=>{const b=a.slice();for(let k=b.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[b[k],b[j]]=[b[j],b[k]]}return b};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let S=Object.assign({L:"easy",M:"c",FK:"",FN:"All fields",SF:false,blind:false},load("cb-opts",{}));
+let S=Object.assign({L:"easy",M:"c",A:null,SF:false,blind:false},load("cb-opts",{}));delete S.FK;delete S.FN;
 let IMODE=false,live=null,LIVE=false,DAILY=false,deck=[],cur=null,nxt=null,score=0,lives=LIVES,log=[],busy=false,MED={};
 let best=load("cb-best",{});
-const src=()=>S.L==="expert"?POOL:FAM.filter(r=>r.s>=LEVELS[S.L].lo&&r.s<=LEVELS[S.L].hi);
+let MIXED=null;const mixed=()=>MIXED||(MIXED=(()=>{const s=new Set(FAM.map(r=>r.id));return FAM.concat(POOL.filter(r=>!s.has(r.id)))})());
+const srcL=L=>L==="mix"?mixed():L==="expert"?POOL:FAM.filter(r=>r.s>=LEVELS[L].lo&&r.s<=LEVELS[L].hi);
+const src=()=>S.L==="mix"?mixed():S.L==="expert"?POOL:FAM.filter(r=>r.s>=LEVELS[S.L].lo&&r.s<=LEVELS[S.L].hi);
 const M=()=>DAILY?"c":S.M;
 const val=r=>M()==="c"?r.c:r.h;
 // a pair is only fair if the gap is big enough to judge: 25% for citations, 3 points and 12% for h-index
@@ -149,7 +195,7 @@ async function liveDeck(fid,tids){const seed=Math.floor(Math.random()*1e6),out=[
  const lists=await Promise.all(BANDS.map(b=>j(`/authors?filter=cited_by_count:${b},has_orcid:true,works_count:>15${fid?`,topics.field.id:${fid}`:""}${tids&&tids.length?`,topics.id:${tids.join("|")}`:""}&sample=25&seed=${seed}&per_page=25&select=id,display_name,cited_by_count,summary_stats,topics,last_known_institutions,works_count,counts_by_year`)));
  for(const l of lists)for(const a of l.results){if(!a.topics?.length)continue;if(fid&&a.topics[0].field.id.split("/").pop()!==String(fid))continue;
   const h=a.summary_stats.h_index;if(a.cited_by_count>40*h*h)continue;const inst=(a.last_known_institutions||[])[0]||{};
-  out.push({id:a.id.split("/").pop(),n:a.display_name,f:fid?S.FN:a.topics[0].field.display_name,sf:a.topics[0].subfield.display_name,c:a.cited_by_count,h,w:a.works_count,i:inst.display_name||"",cc:inst.country_code||"",t:a.topics.slice(0,4).map(t=>t.display_name),p:null,...cyOf(a)})}
+  out.push({id:a.id.split("/").pop(),n:a.display_name,f:fid?S.A.n:a.topics[0].field.display_name,sf:a.topics[0].subfield.display_name,c:a.cited_by_count,h,w:a.works_count,i:inst.display_name||"",cc:inst.country_code||"",t:a.topics.slice(0,4).map(t=>t.display_name),p:null,...cyOf(a)})}
  return shuffle(out)}
 async function liveInst(iid,name){const out=[];
  for(let pg=1;pg<=3;pg++){const l=await j(`/authors?filter=last_known_institutions.id:${iid},cited_by_count:>1000,works_count:>20&sort=cited_by_count:desc&per_page=200&page=${pg}&select=id,display_name,cited_by_count,summary_stats,topics,works_count,counts_by_year,affiliations`);
@@ -166,15 +212,15 @@ async function papers(r){if(r.p)return r;
  if(r.p.filter(p=>p[4]>=100).length>=3)r.p=[];return r}
 
 // ---- deck ----
-async function draw(from,strict=S.SF&&!S.FK&&!DAILY){for(let k=0;k<deck.length;k++){const r=deck[k];if(!from||(fair(from,r)&&(!strict||r.f===from.f))){deck.splice(k,1);if(LIVE){try{await papers(r)}catch(e){continue}if(r.p.length<3)continue}return r}}
+async function draw(from,strict=S.SF&&!(S.A&&S.A.t==="f")&&!DAILY){for(let k=0;k<deck.length;k++){const r=deck[k];if(!from||(fair(from,r)&&(!strict||r.f===from.f))){deck.splice(k,1);if(LIVE){try{await papers(r)}catch(e){continue}if(r.p.length<3)continue}return r}}
  return strict?draw(from,false):null}
 function medians(rs){const byF={};rs.forEach(r=>(byF[r.f]=byF[r.f]||[]).push(val(r)));MED={};for(const f in byF){const v=byF[f].sort((a,b)=>a-b);if(v.length>=8)MED[f]=v[v.length>>1]}}
-async function start(daily){const IM=daily==="inst";DAILY=daily===true;const q=DAILY?"":IM?IQ:FQ;if(q)await loadTopics();HITS=q?topicHits(q):null;busy=true;score=0;lives=LIVES;log=[];LIVE=false;home.hidden=false;
+async function start(daily){const IM=daily==="inst";DAILY=daily===true;HITS=DAILY||IM?null:areaTopics(S.A);busy=true;score=0;lives=LIVES;log=[];LIVE=false;home.hidden=false;
  app.innerHTML=`<div class="load">Pulling cards from the catalogue…</div>`;
  if(IM){LIVE=!!INST.live;const pool=inPool(INST);medians(pool);deck=shuffle(pool)}
  else if(DAILY){const base=FAM.filter(r=>r.s>=10);medians(base);deck=shuffle(base,rng("cb"+today()))}
- else{if(FQ)await loadTopics();const pool=byTopic(src().filter(r=>!S.FK||r.f===S.FN),FQ);medians(pool);
-  if(S.L==="expert"&&await probe()){try{let tids=null;if(FQ){tids=(await j(`/topics?search=${encodeURIComponent(FQ)}&per_page=8&select=id`)).results.map(x=>x.id.split("/").pop())}deck=await liveDeck(S.FK,tids);LIVE=deck.length>4}catch(e){}}
+ else{const pool=areaPool(src());medians(pool);
+  if(S.L==="expert"&&await probe()){try{const a=S.A,ts=areaTopics(a);deck=await liveDeck(a&&a.t==="f"?fidOf(a.n):"",ts?[...ts].slice(0,50):null);LIVE=deck.length>4}catch(e){}}
   if(!LIVE)deck=shuffle(pool)}
  cur=await draw(null);nxt=await draw(cur);busy=false;
  if(!cur||!nxt){app.innerHTML=`<div class="load">Not enough researchers for this choice yet.</div>`;return}
@@ -198,7 +244,7 @@ function cardHTML(r,show,id,label){const hide=!show&&S.blind&&!DAILY,ps=(r.p||[]
  ${also.length?`<ul class="also">${also.map(p=>`<li><span title="${esc(tt(p[0]))}">${esc(tt(p[0]))}</span><span>${p[1]||""}${show?` · ${fmt(p[2])}`:""}</span></li>`).join("")}</ul>`:""}
  <div class="topics">${(()=>{const m=HITS?(r.ta||[]).filter(k=>HITS.has(k)&&TOPICS[k]).map(k=>TOPICS[k][0]):[];const rest=r.t.filter(x=>!m.includes(x)).slice(0,Math.max(1,3-m.length));return m.map(x=>`<b class="mt">${esc(x)}</b>`).concat(rest.map(esc)).join(" · ")})()}</div></div>`}
 function fixImgs(){document.querySelectorAll("img.ph").forEach(i=>{const bad=()=>{const d=document.createElement("div");d.className="mono";d.textContent=i.dataset.n;i.replaceWith(d)};if(i.complete&&!i.naturalWidth)bad();else i.addEventListener("error",bad)})}
-const mode=()=>DAILY?`Daily ${today()}`:IMODE?`${INST.n}${IF?" · "+IF:""}${IQ?` · “${IQ}”`:""} · ${METRICS[M()].n}${S.blind?" · blind":""}`:`${LEVELS[S.L].n} · ${S.FN}${FQ?` · “${FQ}”`:""} · ${METRICS[M()].n}${S.blind?" · blind":""}`;
+const mode=()=>DAILY?`Daily ${today()}`:IMODE?`${INST.n}${IF?" · "+IF:""}${IQ?` · “${IQ}”`:""} · ${METRICS[M()].n}${S.blind?" · blind":""}`:`${LEVELS[S.L].n} · ${areaLabel(S.A)} · ${METRICS[M()].n}${S.blind?" · blind":""}`;
 // stay where the player is; only on phones, where the new mystery card sits at the top of the pair, bring it into view if it is above the screen
 function keepView(){const pr=document.querySelector(".pair");if(!pr||!matchMedia("(max-width:820px)").matches)return;const y=pr.getBoundingClientRect().top;if(y<0)window.scrollBy(0,y-8)}
 function render(){const b=best[key()]||0;
@@ -207,12 +253,12 @@ function render(){const b=best[key()]||0;
  <div class="mid" id="mid"><div class="q">Does <strong>${S.blind&&!DAILY?"the mystery researcher":esc(nxt.n)}</strong> have ${M()==="c"?"more citations":"a higher h-index"} than ${esc(cur.n)} (${fmt(val(cur))})?</div>
  <button id="hi">Higher</button><button class="alt" id="lo">Lower</button></div>
  ${cardHTML(nxt,false,"cb","Next card")}</div>
- <p class="note">${IMODE?`${esc(INST.n)}${IF?`, ${esc(IF)}`:""}${IQ?`, topic “${esc(IQ)}”`:""}: ${fmt(inPool(INST).length)} ${INST.note?`researchers: ${esc(INST.note)}.`:"researchers whose most recent OpenAlex affiliation is here, with 1,000+ citations and at least 3 years there. Includes emeriti; misses people who stopped listing it."}`:LIVE?"Live from OpenAlex.":DAILY?"Today's ten calls are the same for everyone: famous and field-known researchers, citations, all fields.":S.L==="expert"?`From a snapshot of ${fmt(POOL.length)} random OpenAlex researchers.`:`${LEVELS[S.L].n} deck: researchers with ${S.L==="easy"?"25 or more":S.L==="med"?"10 to 24":"6 to 9"} Wikipedia language editions.`} Records from OpenAlex, December 2026. Equal values count as right either way. Portraits from Wikimedia Commons.</p>`;
+ <p class="note">${IMODE?`${esc(INST.n)}${IF?`, ${esc(IF)}`:""}${IQ?`, topic “${esc(IQ)}”`:""}: ${fmt(inPool(INST).length)} ${INST.note?`researchers: ${esc(INST.note)}.`:"researchers whose most recent OpenAlex affiliation is here, with 1,000+ citations and at least 3 years there. Includes emeriti; misses people who stopped listing it."}`:LIVE?"Live from OpenAlex.":DAILY?"Today's ten calls are the same for everyone: famous and field-known researchers, citations, all fields.":S.L==="mix"?`Mixed deck: all ${fmt(mixed().length)} researchers from the famous and Expert snapshots.`:S.L==="expert"?`From a snapshot of ${fmt(POOL.length)} random OpenAlex researchers.`:`${LEVELS[S.L].n} deck: researchers with ${S.L==="easy"?"25 or more":S.L==="med"?"10 to 24":"6 to 9"} Wikipedia language editions.`} Records from OpenAlex, December 2026. Equal values count as right either way. Portraits from Wikimedia Commons.</p>`;
  keepView();fixImgs();document.getElementById("hi").onclick=()=>guess(1);document.getElementById("lo").onclick=()=>guess(-1);document.getElementById("hi").focus({preventScroll:true})}
 document.addEventListener("keydown",e=>{if(busy||!document.getElementById("hi"))return;if(e.key==="ArrowUp"||e.key==="h"){e.preventDefault();guess(1)}if(e.key==="ArrowDown"||e.key==="l"){e.preventDefault();guess(-1)}});
 function countUp(el,to){const t0=performance.now(),d=matchMedia("(prefers-reduced-motion: reduce)").matches?0:700;el.classList.remove("q");
  const step=t=>{const k=d?1:Math.min(1,(t-t0)/d);el.textContent=fmt(Math.round(to*(1-(1-k)**3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
-const key=()=>(IMODE?"i"+INST.id+IF+IQ.toLowerCase():"t"+FQ.toLowerCase())+S.M+S.L+S.FK+(S.SF?"s":"")+(S.blind?"b":"");
+const key=()=>(IMODE?"i"+INST.id+IF+IQ.toLowerCase():"a"+(S.A?S.A.t+S.A.n:""))+S.M+S.L+(S.SF?"s":"")+(S.blind?"b":"");
 async function guess(dir){if(busy)return;busy=true;const a=val(cur),b=val(nxt);const ok=b===a||(dir>0?b>a:b<a);
  log.push({a:cur,b:nxt,dir,ok});if(ok)score++;else lives--;
  document.querySelectorAll("#mid button").forEach(x=>x.disabled=true);
@@ -243,7 +289,7 @@ function over(cleared){busy=true;app.classList.remove("playing");
  document.getElementById("ag")?.addEventListener("click",()=>start(false));document.getElementById("ch").onclick=intro;
  document.getElementById("cp").onclick=async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent="Copied"}catch(err){e.target.textContent="Select the text above to copy"}};
  document.getElementById("cp").focus()}
-function intro(){home.hidden=true;busy=false;DAILY=false;IMODE=false;app.classList.remove("playing");save("cb-opts",S);
+function intro(){IQ="";home.hidden=true;busy=false;DAILY=false;IMODE=false;app.classList.remove("playing");save("cb-opts",S);
  const P=src(),cnt=f=>f?P.filter(r=>r.f===f).length:P.length,lv=S.L==="expert"&&live,done=load("cb-daily",{})[today()];
  const opt=(cls,k,on,n,d)=>`<button class="${on?"":"ghost"} ${cls}" data-k="${k}">${n}<small>${d}</small></button>`;
  app.innerHTML=`<div class="card"><div class="meta"><span>CATALOGUE DRAWER 002</span><span>Higher or lower</span></div><div class="intro">
@@ -256,24 +302,17 @@ function intro(){home.hidden=true;busy=false;DAILY=false;IMODE=false;app.classLi
  <div class="ipick"><select id="isel" aria-label="Institution">${INSTS.map(x=>`<option value="${esc(x.id)}">${x.note?"★ ":""}${esc(x.n)} (${fmt(x.count)})</option>`).join("")}</select>
  ${live?`<input id="iq" placeholder="or search any institution" autocomplete="off" aria-label="Search institutions"><div id="ires"></div>`:""}
  <select id="ifld" aria-label="Field"><option>Loading fields…</option></select>
- <input id="itop" placeholder="Topic, e.g. preference research" autocomplete="off" aria-label="Search by topic" value="${esc(IQ)}"><div id="icnt" class="icnt"></div></div></div><button id="ip" disabled>Play institution</button></div>
+ <div id="icnt" class="icnt"></div></div></div><button id="ip" disabled>Play institution</button></div>
  <div class="lbl">Free play · difficulty</div><div class="opts">${Object.entries(LEVELS).map(([k,l])=>opt("lev",k,k===S.L,l.n,l.d)).join("")}</div>
+ <div class="lbl">Area</div>${areaHTML(lv)}
  <div class="lbl">Score by</div><div class="opts">${opt("met","c",S.M==="c","Citations","total citations of all works")}${opt("met","h",S.M==="h","h-index","h papers with at least h citations")}</div>
  <div class="lbl">Twists</div><div class="opts">${opt("sf","",S.SF,"Same-field pairs","fairer calls in All fields")}${opt("bl","",S.blind,"Blind mode","hide name and portrait")}</div>
- <div class="lbl">Field</div><div class="opts">${FIELDS.map(([id,n])=>{const c=cnt(id?n:""),off=!lv&&c<6;return `<button class="${String(id)===String(S.FK)?"":"ghost"} fld" data-k="${id}" data-n="${esc(n)}" ${off?"disabled":""}>${esc(n)}<small>${lv?"live":off?"too few at this level":fmt(c)+" researchers"}</small></button>`}).join("")}</div>
- <div class="lbl">Topic</div><div class="ipick"><input id="ftop" placeholder="e.g. preference research, CRISPR, game theory" autocomplete="off" aria-label="Search free play by topic" value="${esc(FQ)}"><div id="fcnt" class="icnt"></div></div>
- <button id="go" style="margin-top:14px">Deal the cards</button></div>`;
- document.querySelectorAll(".lev").forEach(b=>b.onclick=()=>{S.L=b.dataset.k;if(S.L!=="expert"&&S.FK&&src().filter(r=>r.f===S.FN).length<6){S.FK="";S.FN="All fields"}intro()});
+ <button id="go" style="margin-top:14px" ${goOK(lv)?"":"disabled"}>Deal the cards</button></div>`;
+ document.querySelectorAll(".lev").forEach(b=>b.onclick=()=>{S.L=b.dataset.k;intro()});
  document.querySelectorAll(".met").forEach(b=>b.onclick=()=>{S.M=b.dataset.k;intro()});
  document.querySelector(".sf").onclick=()=>{S.SF=!S.SF;intro()};document.querySelector(".bl").onclick=()=>{S.blind=!S.blind;intro()};
- document.querySelectorAll(".fld").forEach(b=>b.onclick=()=>{S.FK=b.dataset.k;S.FN=b.dataset.n;intro()});
  document.getElementById("go").onclick=()=>start(false);
- const ftop=document.getElementById("ftop"),fcnt=document.getElementById("fcnt"),go=document.getElementById("go");
- async function fcount(){if(!FQ){fcnt.textContent="";go.disabled=false;return}
-  if(S.L==="expert"&&live){fcnt.textContent="Expert plays live: researchers with a matching OpenAlex topic.";go.disabled=false;return}
-  fcnt.textContent="Loading topics…";await loadTopics();const base=src().filter(r=>!S.FK||r.f===S.FN),n=byTopic(base,FQ).length,h=[...topicHits(FQ)].filter(k=>base.some(r=>(r.ta||[]).includes(k)));
-  chips(fcnt,base,FQ,n,` at this level${n<4?" (need at least 4; try another level or All fields)":""}`,q=>{FQ=q;ftop.value=q;fcount()});go.disabled=n<4}
- let ft=0;ftop.oninput=()=>{clearTimeout(ft);ft=setTimeout(()=>{FQ=ftop.value.trim();fcount()},250)};if(FQ)fcount();
+ bindArea();
  let pick=null;const iq=document.getElementById("iq"),ires=document.getElementById("ires");let tmr=0;
  if(iq)iq.oninput=()=>{clearTimeout(tmr);const q=iq.value.trim();if(q.length<3){ires.innerHTML="";pick=null;return}tmr=setTimeout(async()=>{try{const d=await j(`/autocomplete/institutions?q=${encodeURIComponent(q)}`);
   ires.innerHTML=d.results.slice(0,6).map(x=>`<button class="ghost ir" data-k="${esc(x.id.split("/").pop())}" data-n="${esc(x.display_name)}">${esc(x.display_name)}<small>${esc(x.hint||"")}</small></button>`).join("");
@@ -292,12 +331,12 @@ function intro(){home.hidden=true;busy=false;DAILY=false;IMODE=false;app.classLi
   const n=inPool(INST).length,h=IQ?[...topicHits(IQ)].filter(k=>INST.r.some(r=>(r.ta||[]).includes(k))):[];
   if(IQ)chips(icnt,INST.r.filter(r=>!IF||r.f===IF),IQ,n,n<4?" (need at least 4 to play)":"",q=>{IQ=q;itop.value=q;count()});else icnt.textContent=`${fmt(n)} researchers`;
   ip.disabled=n<4}
- let tt2=0;itop.oninput=()=>{clearTimeout(tt2);tt2=setTimeout(()=>{IQ=itop.value.trim();count()},250)};
+ let tt2=0;if(itop)itop.oninput=()=>{clearTimeout(tt2);tt2=setTimeout(()=>{IQ=itop.value.trim();count()},250)};
  isel.onchange=()=>{if(ires)ires.querySelectorAll(".ir").forEach(x=>x.classList.add("ghost"));choose(INSTS.find(x=>x.id===isel.value))};
  ifld.onchange=()=>{IF=ifld.value;count()};
  choose(INST&&!INST.live?INST:INSTS.find(x=>x.id===isel.value));if(INST&&!INST.live)isel.value=INST.id;
  ip.onclick=()=>{IF=ifld.value;IMODE=true;start("inst")};document.getElementById("dy").onclick=()=>start(true)}
-Promise.all([fetch("inst/index.json").then(r=>r.json()).then(d=>{INSTS=d}).catch(()=>{}),fetch("pool.json").then(r=>r.json()).then(d=>{POOL=d}).catch(()=>{}),fetch("famous.json").then(r=>r.json()).then(d=>{FAM=d}).catch(()=>{}),probe()]).then(()=>{if(!FAM.length&&!POOL.length){app.innerHTML=`<div class="load">The card file didn't load. Reload the page to try again.</div>`;return}intro()});
+Promise.all([loadTopics(),fetch("inst/index.json").then(r=>r.json()).then(d=>{INSTS=d}).catch(()=>{}),fetch("pool.json").then(r=>r.json()).then(d=>{POOL=d}).catch(()=>{}),fetch("famous.json").then(r=>r.json()).then(d=>{FAM=d}).catch(()=>{}),probe()]).then(()=>{if(!FAM.length&&!POOL.length){app.innerHTML=`<div class="load">The card file didn't load. Reload the page to try again.</div>`;return}intro()});
 }
 </script>
 </body>
