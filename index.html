@@ -121,6 +121,31 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .slot:hover,.slot:focus-visible{background:#ffffff1f;border-color:#fff;border-style:solid}
 .mine{font:700 13px "Courier Prime",monospace;color:#ff8a80;border:2px solid #ff8a80;border-radius:5px;padding:5px 10px}
 .rmsg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.rmsg .stamp{margin:0}.rmsg span{font:400 15px "Courier Prime",monospace}
+.hero{background:var(--wood);color:#f4e9dc;border-radius:12px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 32px;margin-bottom:22px;box-shadow:0 14px 34px -14px #0008;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:8px;border:1px dashed #a8866e;border-radius:8px;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.dn{font:700 14px "Courier Prime",monospace;color:#ffb3ab;letter-spacing:.04em}
+.hero h2{font:400 clamp(34px,5vw,54px)/1.02 "Young Serif",serif;color:#fff;margin:6px 0 10px}
+.hero p{margin:0 0 14px;color:#e2d1c1;font-size:16px;max-width:46ch}
+.hero .big{min-height:58px;font-size:19px;padding:0 28px;box-shadow:0 6px 0 #7e1c17}
+.hero .big:active{transform:translateY(3px);box-shadow:0 3px 0 #7e1c17}
+.hgrid{font-size:clamp(24px,3.4vw,32px);letter-spacing:2px;line-height:1.2;margin:4px 0 6px}
+.hres{font:400 26px "Young Serif",serif;color:#fff}.hres small{font:700 14px "Courier Prime",monospace;color:#e2d1c1;margin-left:8px}
+.cd{font:700 15px "Courier Prime",monospace;color:#f4e9dc;margin-top:12px}.cd b{font:400 22px "Young Serif",serif;color:#fff;margin-left:6px}
+.hside{align-self:start;background:#0000002e;border-radius:9px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.hstats b{display:block;font:400 26px/1.1 "Young Serif",serif;color:#fff}.hstats span{font-size:12.5px;color:#d8c6b4}
+.dist{display:grid;gap:3px;font:700 12px "Courier Prime",monospace}.dist div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;align-items:center}
+.dist i{display:block;height:16px;min-width:18px;background:#8a6a58;border-radius:2px;color:#fff;font-style:normal;text-align:right;padding:0 4px;line-height:16px}.dist i.me{background:var(--teal)}
+.hl2{font:700 13px "Courier Prime",monospace;color:#ffb3ab}
+.board{list-style:none;margin:0;padding:0;font-size:14.5px}.board li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;align-items:baseline;padding:5px 2px;border-top:1px solid #ffffff22}
+.board li.me{background:#1f6f7f55;border-radius:4px}.board .bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.board .bs{font:400 16px "Young Serif",serif}.board .bt{font:400 13px "Courier Prime",monospace;color:#d8c6b4}
+.card .board li{border-color:var(--rule)}.card .board .bt{color:var(--soft)}.card .board li.me{background:#e4eef0}
+.dres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:6px 0 10px}.dres>div{background:#f3ede1;border-radius:8px;padding:12px 14px}
+.dres .hl2{color:#7a1f1a}.dres .dist i{background:#b9aa95}.dres .dist i.me{background:var(--teal)}
+.nmrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.nmrow input{flex:1 1 160px;font:16px "Work Sans",sans-serif;min-height:44px;padding:6px 10px;border:2px solid #b9aa95;border-radius:6px;background:#fff;color:#222}.nmrow button{min-height:44px}
+.pct{font:600 17px "Work Sans",sans-serif;color:#174f5a;margin:2px 0 8px}
+.lbnote{font-size:13px;color:#d8c6b4}.card .lbnote{color:var(--soft)}
+@media(max-width:820px){.hero,.dres{grid-template-columns:minmax(0,1fr)}.hero .big{width:100%}}
 @media(max-width:820px){.rgame{grid-template-columns:minmax(0,1fr)}.rgame #cb{order:0}}
 @media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}
  .mid{order:3;position:fixed;left:0;right:0;bottom:0;z-index:5;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;background:var(--wood);color:#f4e9dc;padding:10px max(3vw,12px) calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px #0004}
@@ -199,12 +224,57 @@ const LCODE={easy:"e",med:"m",hard:"h",expert:"x",mix:"a"},LFROM={e:"easy",m:"me
 const slug=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const areaCode=a=>!a?"all":a.t==="t"?a.k:a.t+"-"+slug(a.n);
 const seedNum=()=>parseInt(SEED,36)%1000000||1;
-function dailyStats(){const d=load("cb-daily",{}),day=new Date();if(!d[today()])day.setDate(day.getDate()-1);let s=0;while(d[fmtDate(day)]){s++;day.setDate(day.getDate()-1)}
- const v=Object.values(d);return{streak:s,best:v.length?Math.max(...v.map(x=>x.score)):0,played:v.length}}
+const fin=x=>!!x&&x.done!==false;
+function dailyStats(){const d=load("cb-daily",{}),day=new Date();if(!fin(d[today()]))day.setDate(day.getDate()-1);let s=0;while(fin(d[fmtDate(day)])){s++;day.setDate(day.getDate()-1)}
+ const v=Object.values(d).filter(fin),dist=Array(DAILY_N+1).fill(0);v.forEach(x=>dist[Math.min(DAILY_N,x.score)]++);
+ let mx=0,run=0;Object.keys(d).sort().forEach((k,i,a)=>{const p=new Date(k+"T12:00");p.setDate(p.getDate()-1);run=fin(d[k])?(i&&fin(d[a[i-1]])&&a[i-1]===fmtDate(p)?run+1:1):0;mx=Math.max(mx,run)});
+ return{streak:s,best:v.length?Math.max(...v.map(x=>x.score)):0,played:v.length,dist,maxStreak:mx,avg:v.length?v.reduce((t,x)=>t+x.score,0)/v.length:0}}
+// ---- daily: number, timer, progress that survives a reload, countdown to the next set
+const DNUM=(d=today())=>Math.round((new Date(d+"T12:00")-new Date("2026-12-14T12:00"))/864e5)+1;
+const mmss=ms=>{const t=Math.round(ms/1000);return`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`};
+let DT0=0,DMS=0;
+function saveDaily(done){const d=load("cb-daily",{});DMS=Math.min(3599000,Math.max(5000,Date.now()-DT0));d[today()]={score,grid:log.map(r=>r.ok?"🟩":"🟥").join(""),calls:log.map(r=>r.ok?1:0).join(""),dirs:log.map(r=>r.dir>0?"h":"l").join(""),t0:DT0,done,ms:done?DMS:undefined};save("cb-daily",d)}
+async function resumeDaily(){const pr=load("cb-daily",{})[today()];DT0=Date.now();if(!pr||pr.done!==false||!pr.calls)return;DT0=pr.t0||DT0;
+ for(let k=0;k<pr.calls.length&&k<DAILY_N-1;k++){const ok=pr.calls[k]==="1";log.push({a:cur,b:nxt,dir:pr.dirs[k]==="h"?1:-1,ok});if(ok)score++;const n2=await draw(nxt);if(!n2)break;cur=nxt;nxt=n2}}
+const untilMidnight=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const t=Math.floor((m-n)/1000);return`${String(Math.floor(t/3600)).padStart(2,"0")}:${String(Math.floor(t%3600/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`};
+setInterval(()=>document.querySelectorAll(".cdv").forEach(e=>{e.textContent=untilMidnight()}),1000);
+const distHTML=(dist,me)=>{const mx=Math.max(1,...dist);return`<div class="dist" aria-label="Score distribution">${dist.map((c,k)=>`<div><span>${k}</span><i class="${k===me?"me":""}" style="width:${Math.max(6,Math.round(100*c/mx))}%">${c||""}</i></div>`).slice().reverse().join("")}</div>`};
+// ---- leaderboard (Supabase). Empty url = off; the page then keeps everything on this device.
+const LB={url:"https://buvkqodqawylzcvgprdb.supabase.co",key:"sb_publishable_Rn4VrInImyG7fcH310E2VQ_rawdSHv6"};
+const lbOn=()=>!!LB.url&&!!LB.key;
+
+async function lbCall(path,body){const r=await fetch(LB.url+path,{method:"POST",headers:{apikey:LB.key,...(LB.key.startsWith("sb_")?{}:{Authorization:"Bearer "+LB.key}),"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null}
+const lbBoard=day=>lbCall("/rest/v1/rpc/daily_board",{d:day,p:PID});
+async function lbSubmit(rec){try{await lbCall("/rest/v1/daily_scores",{day:today(),player:PID,name:NAME||"Anonymous researcher",score:rec.score,ms:rec.ms,calls:rec.calls})}catch(e){}}
+const boardHTML=(b,n=10)=>b&&b.top&&b.top.length?`<ol class="board">${b.top.slice(0,n).map(x=>`<li class="${x.me?"me":""}"><span>${x.r}</span><span class="bn">${esc(x.name)}${x.me?" (you)":""}</span><span class="bs">${x.score}</span><span class="bt">${mmss(x.ms)}</span></li>`).join("")}${b.me&&b.me.r>n?`<li class="me"><span>${b.me.r}</span><span class="bn">${esc(NAME||"You")} (you)</span><span class="bs">${b.me.score}</span><span class="bt">${mmss(b.me.ms)}</span></li>`:""}</ol>`:`<p class="lbnote">No one on today's board yet.</p>`;
+const beatLine=b=>b&&b.me&&b.n>1?`You beat ${Math.round(100*b.me.below/(b.n-1))}% of today's ${fmt(b.n)} players · rank ${b.me.r}`:b&&b.n===1?"You're the first player today.":"";
+function heroHTML(){const rec=load("cb-daily",{})[today()],done=fin(rec),part=rec&&!done&&rec.calls,st=dailyStats();
+ return`<section class="hero" aria-label="Daily challenge"><div>
+ <div class="dn">DAILY #${DNUM()} · ${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</div>
+ <h2>${done?"Today's ten, filed.":"Today's ten"}</h2>
+ ${done?`<div class="hgrid">${rec.grid}</div><div class="hres">${rec.score}/${DAILY_N}<small>${rec.ms?"⏱ "+mmss(rec.ms):""}</small></div><div class="pct" id="hbeat" style="color:#9fe0ea"></div>
+  <div class="row" style="margin-top:6px"><button class="big" id="dshare">Share today's result</button></div>`
+ :`<p>Ten higher-or-lower calls on citations, the same for everyone today. Famous and field-known researchers from every field. Your time breaks ties on the board.</p>
+  <button class="big" id="dy">${part?`Continue: call ${rec.calls.length+1} of ${DAILY_N}`:"Play today's ten"}</button>`}
+ <div class="cd">Next daily in<b class="cdv">${untilMidnight()}</b></div></div>
+ <div class="hside">${st.played?`<div class="hstats"><div><b>${st.streak?"🔥"+st.streak:"0"}</b><span>day streak</span></div><div><b>${st.played}</b><span>played</span></div><div><b>${st.maxStreak}</b><span>best streak</span></div></div>`:`<div class="hl2">NEW HERE?</div><p style="margin:0">Each card shows a researcher's career, team size, citation trend and best-known paper. Judge whether the next one has more or fewer citations.</p>`}
+ ${lbOn()?`<div><div class="hl2">TODAY'S BOARD</div><div id="hboard"><p class="lbnote">Loading…</p></div></div>`:st.played?`<div><div class="hl2">YOUR SCORES</div>${distHTML(st.dist,done?rec.score:-1)}</div>`:""}</div></section>`}
+function bindHero(){const rec=load("cb-daily",{})[today()];document.getElementById("dy")?.addEventListener("click",()=>start(true));
+ document.getElementById("dshare")?.addEventListener("click",async e=>{try{await navigator.clipboard.writeText(dailyText(rec));e.target.textContent="Copied"}catch(err){e.target.textContent="Couldn't copy"}});
+ if(lbOn())lbBoard(today()).then(b=>{const h=document.getElementById("hboard");if(h)h.innerHTML=boardHTML(b,5);const bl=document.getElementById("hbeat");if(bl)bl.textContent=beatLine(b)}).catch(()=>{const h=document.getElementById("hboard");if(h)h.innerHTML=`<p class="lbnote">The board didn't load. It only loads on the live site, not in previews.</p>`})}
+function dailyText(rec){const s=dailyStats();return`Cited By Daily #${DNUM()}\n${rec.grid}  ${rec.score}/${DAILY_N}${rec.ms?" · ⏱ "+mmss(rec.ms):""}${s.streak>1?"  🔥"+s.streak:""}\n${SITE}#daily`}
+// after a finished daily: post the score, show the board, rank, how everyone did on each call
+async function afterDaily(){const rec=load("cb-daily",{})[today()];if(!rec||!lbOn())return;await lbSubmit(rec);
+ const fill=async()=>{try{const b=await lbBoard(today());document.getElementById("dboard").innerHTML=boardHTML(b);document.getElementById("dbeat").textContent=beatLine(b);
+  if(b.calls)b.calls.forEach((c,i)=>{const e=document.getElementById("pc"+i);if(e)e.textContent=b.n?Math.round(100*c/b.n)+"%":"–"});
+  if(b.dist){const e=document.getElementById("ddist");if(e)e.innerHTML=distHTML(b.dist,rec.score)}}catch(e){document.getElementById("dboard").innerHTML=`<p class="lbnote">The board didn't load (it only loads on the live site). Your score is saved on this device.</p>`}};
+ await fill();const nb=document.getElementById("nmsave");if(nb)nb.onclick=async()=>{NAME=document.getElementById("nm").value.trim().slice(0,24);save("cb-name",NAME);nb.textContent="Saved";try{await lbCall("/rest/v1/rpc/set_name",{d:today(),p:PID,n:NAME||"Anonymous researcher"})}catch(e){}fill()}}
 const rng=seed=>{let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 const shuffle=(a,r=Math.random)=>{const b=a.slice();for(let k=b.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[b[k],b[j]]=[b[j],b[k]]}return b};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const PID=(()=>{let p=load("cb-pid","");if(!p){p=(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g,()=>(Math.random()*16|0).toString(16)));save("cb-pid",p)}return p})();
+let NAME=load("cb-name","");
 let S=Object.assign({G:"hl",L:"easy",M:"c",A:null,SF:false,blind:false},load("cb-opts",{}));delete S.FK;delete S.FN;
 let IMODE=false,live=null,LIVE=false,DAILY=false,deck=[],cur=null,nxt=null,score=0,lives=LIVES,log=[],busy=false,MED={};
 let best=load("cb-best",{});
@@ -268,6 +338,7 @@ async function start(daily,seed){const IM=daily==="inst";SEED=seed||newSeed();DA
  if(ROWM()){const ok=await startRow();busy=false;if(!ok){app.innerHTML=`<div class="load">Not enough researchers for this choice yet.</div>`;return}app.classList.add("playing");renderRow();return}
  cur=await draw(null);nxt=await draw(cur);busy=false;
  if(!cur||!nxt){app.innerHTML=`<div class="load">Not enough researchers for this choice yet.</div>`;return}
+ if(DAILY)await resumeDaily();
  app.classList.add("playing");render()}
 
 // ---- card ----
@@ -288,7 +359,7 @@ function cardHTML(r,show,id,label){const hide=!show&&S.blind&&!DAILY,ps=(r.p||[]
  ${also.length?`<ul class="also">${also.map(p=>`<li><span title="${esc(tt(p[0]))}">${esc(tt(p[0]))}</span><span>${p[1]||""}${show?` · ${fmt(p[2])}`:""}</span></li>`).join("")}</ul>`:""}
  <div class="topics">${(()=>{const m=HITS?(r.ta||[]).filter(k=>HITS.has(k)&&TOPICS[k]).map(k=>TOPICS[k][0]):[];const rest=r.t.filter(x=>!m.includes(x)).slice(0,Math.max(1,3-m.length));return m.map(x=>`<b class="mt">${esc(x)}</b>`).concat(rest.map(esc)).join(" · ")})()}</div></div>`}
 function fixImgs(){document.querySelectorAll("img.ph").forEach(i=>{const bad=()=>{const d=document.createElement("div");d.className="mono";d.textContent=i.dataset.n;i.replaceWith(d)};if(i.complete&&!i.naturalWidth)bad();else i.addEventListener("error",bad)})}
-const mode=()=>(ROWM()?"File it · ":"")+_mode();const _mode=()=>DAILY?`Daily ${today()}`:IMODE?`${INST.n}${IF?" · "+IF:""}${IQ?` · “${IQ}”`:""} · ${METRICS[M()].n}${S.blind?" · blind":""}`:`${LEVELS[S.L].n} · ${areaLabel(S.A)} · ${METRICS[M()].n}${S.blind?" · blind":""}`;
+const mode=()=>(ROWM()?"File it · ":"")+_mode();const _mode=()=>DAILY?`Daily #${DNUM()}`:IMODE?`${INST.n}${IF?" · "+IF:""}${IQ?` · “${IQ}”`:""} · ${METRICS[M()].n}${S.blind?" · blind":""}`:`${LEVELS[S.L].n} · ${areaLabel(S.A)} · ${METRICS[M()].n}${S.blind?" · blind":""}`;
 // stay where the player is; only on phones, where the new mystery card sits at the top of the pair, bring it into view if it is above the screen
 function keepView(){const pr=document.querySelector(".pair,.rgame");if(!pr||!matchMedia("(max-width:820px)").matches)return;const y=pr.getBoundingClientRect().top;if(y<0)window.scrollBy(0,y-8)}
 const noteHTML=()=>`<p class="note">${IMODE?`${esc(INST.n)}${IF?`, ${esc(IF)}`:""}${IQ?`, topic “${esc(IQ)}”`:""}: ${fmt(inPool(INST).length)} ${INST.note?`researchers: ${esc(INST.note)}.`:"researchers whose most recent OpenAlex affiliation is here, with 1,000+ citations and at least 3 years there. Includes emeriti; misses people who stopped listing it."}`:LIVE?"Live from OpenAlex.":DAILY?"Today's ten calls are the same for everyone: famous and field-known researchers, citations, all fields.":S.L==="mix"?`Mixed deck: all ${fmt(mixed().length)} researchers from the famous and Expert snapshots.`:S.L==="expert"?`From a snapshot of ${fmt(POOL.length)} random OpenAlex researchers.`:`${LEVELS[S.L].n} deck: researchers with ${S.L==="easy"?"25 or more":S.L==="med"?"10 to 24":"6 to 9"} Wikipedia language editions.`} Records from OpenAlex, December 2026. Equal values count as right either way. Portraits from Wikimedia Commons.</p>`;
@@ -305,7 +376,7 @@ function countUp(el,to){const t0=performance.now(),d=matchMedia("(prefers-reduce
  const step=t=>{const k=d?1:Math.min(1,(t-t0)/d);el.textContent=fmt(Math.round(to*(1-(1-k)**3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 const key=()=>(IMODE?"i"+INST.id+IF+IQ.toLowerCase():"a"+(S.A?S.A.t+S.A.n:""))+S.M+S.L+(S.SF?"s":"")+(S.blind?"b":"")+(S.G==="row"?"r":"");
 async function guess(dir){if(busy)return;busy=true;const a=val(cur),b=val(nxt);const ok=b===a||(dir>0?b>a:b<a);
- log.push({a:cur,b:nxt,dir,ok});if(ok)score++;else lives--;
+ log.push({a:cur,b:nxt,dir,ok});if(ok)score++;else lives--;if(DAILY&&log.length<DAILY_N)saveDaily(false);
  document.querySelectorAll("#mid button").forEach(x=>x.disabled=true);
  const cb=document.getElementById("cb");cb.outerHTML=cardHTML(nxt,true,"cb","Next card");fixImgs();
  const c2=document.getElementById("cb"),v=c2.querySelector(".score .v");v.textContent="0";countUp(v,b);
@@ -344,34 +415,37 @@ async function place(i){if(busy)return;busy=true;const r=nxt,x=val(r),[lo,hi]=sl
 function saveBest(){const k=key();if(!(best[k]>=score)){best[k]=score;save("cb-best",best)}}
 function over(cleared){busy=true;app.classList.remove("playing");
  const grid=log.map(r=>r.ok?"🟩":"🟥").join("");
- if(DAILY){const d=load("cb-daily",{});d[today()]={score,grid};save("cb-daily",d)}
+ if(DAILY)saveDaily(true);
  const RM=ROWM(),code=DAILY?"daily":IMODE?`${RM?"w":"u"}-${S.M}-${SEED}-${score}-${INST.id}${IF?"-"+slug(IF):""}`:`${RM?"r":"c"}-${LCODE[S.L]}${S.M}-${SEED}-${score}-${areaCode(S.A)}`;
  const link=SITE+"#"+code,ds=DAILY?dailyStats():null;
- const txt=DAILY?`Cited By · Daily ${today()}\n${grid}  ${score}/${DAILY_N}${ds.streak>1?`  🔥${ds.streak}`:""}\n${SITE}`:`Cited By · ${mode()}\n${grid}  score ${score}\nSame deck, beat me: ${link}`;
+ const txt=DAILY?dailyText(load("cb-daily",{})[today()]):`Cited By · ${mode()}\n${grid}  score ${score}\nSame deck, beat me: ${link}`;
  const chMsg=CH?(score>CH.score?`You beat the challenge: ${score} against ${CH.score}.`:score===CH.score?`A tie: ${score} each.`:`The challenge stands: ${CH.score} against your ${score}.`):"";CH=null;
  const title=DAILY?(score>=9?"Citation whisperer.":score>=7?"Tenure-track instincts.":score>=5?"A solid reviewer.":"Desk rejected."):cleared?"You emptied the drawer.":RM?(score>=15?"Head librarian.":score>=10?"Tenure-track instincts.":score>=6?"A solid reviewer.":score>=3?"Promising postdoc.":"Desk rejected."):score>=20?"Citation whisperer.":score>=12?"Tenure-track instincts.":score>=6?"A solid reviewer.":score>=3?"Promising postdoc.":"Desk rejected.";
  app.innerHTML=`<div class="card"><div class="meta"><span>${DAILY?"DAILY COMPLETE":"RUN COMPLETE"}</span><span>${DAILY?`${score} / ${DAILY_N}`:`Score ${score}`}</span></div>
- <div class="intro"><h2>${title}</h2>${chMsg?`<p class="chm">${esc(chMsg)}</p>`:""}${ds?`<p>${ds.streak>1?`🔥 ${ds.streak}-day streak. `:""}Best daily so far: ${ds.best}/${DAILY_N}.</p>`:""}</div>
+ <div class="intro"><h2>${title}</h2>${chMsg?`<p class="chm">${esc(chMsg)}</p>`:""}${ds?`<p>${score}/${DAILY_N} in ${mmss(DMS)}. ${ds.streak>1?`🔥 ${ds.streak}-day streak. `:""}Next daily in <b class="cdv">${untilMidnight()}</b>.</p>`:""}</div>
+ ${DAILY?`<div class="dres"><div><div class="hl2">TODAY'S BOARD</div>${lbOn()?`<div class="pct" id="dbeat"></div><div id="dboard"><p class="lbnote">Loading…</p></div>
+  <div class="nmrow"><input id="nm" maxlength="24" placeholder="Your name on the board" value="${esc(NAME)}" aria-label="Your name on the board"><button class="alt" id="nmsave">Save name</button></div>`
+  :`<p class="lbnote">The global board switches on once the site has its score server. Until then your results stay on this device.</p>`}</div>
+  <div><div class="hl2">${lbOn()?"EVERYONE'S SCORES TODAY":"YOUR DAILY SCORES"}</div><div id="ddist">${distHTML(ds.dist,score)}</div><p class="lbnote" style="margin-top:8px">Played ${ds.played} · average ${ds.avg.toFixed(1)} · best streak ${ds.maxStreak}</p></div></div>`:""}
  ${RM?`<p>Final row: ${ROW.length} researchers, from ${esc(ROW[0].n)} (${fmt(val(ROW[0]))}) down to ${esc(ROW[ROW.length-1].n)} (${fmt(val(ROW[ROW.length-1]))}).</p><table><thead><tr><th>Filed</th><th class="n">${METRICS[M()].n}</th><th class="n">Row size</th><th class="n">Result</th></tr></thead><tbody>
- ${log.map(r=>`<tr><td>${esc(r.r.n)}</td><td class="n">${fmt(val(r.r))}</td><td class="n">${r.n+1}</td><td class="n">${r.ok?"✓ right spot":`✗ ${r.off} too ${r.dir>0?"high":"low"}`}</td></tr>`).join("")}</tbody></table>`:`<table><thead><tr><th>Known</th><th>Next</th><th class="n">${METRICS[M()].n}</th><th class="n">Call</th></tr></thead><tbody>
- ${log.map(r=>`<tr><td>${esc(r.a.n)}</td><td>${esc(r.b.n)}</td><td class="n">${fmt(val(r.a))} → ${fmt(val(r.b))}</td><td class="n">${r.dir>0?"Higher":"Lower"} ${r.ok?"✓":"✗"}</td></tr>`).join("")}</tbody></table>`}
+ ${log.map(r=>`<tr><td>${esc(r.r.n)}</td><td class="n">${fmt(val(r.r))}</td><td class="n">${r.n+1}</td><td class="n">${r.ok?"✓ right spot":`✗ ${r.off} too ${r.dir>0?"high":"low"}`}</td></tr>`).join("")}</tbody></table>`:`<table><thead><tr><th>Known</th><th>Next</th><th class="n">${METRICS[M()].n}</th><th class="n">Call</th>${DAILY&&lbOn()?'<th class="n">Players right</th>':""}</tr></thead><tbody>
+ ${log.map((r,i)=>`<tr><td>${esc(r.a.n)}</td><td>${esc(r.b.n)}</td><td class="n">${fmt(val(r.a))} → ${fmt(val(r.b))}</td><td class="n">${r.dir>0?"Higher":"Lower"} ${r.ok?"✓":"✗"}</td>${DAILY&&lbOn()?`<td class="n" id="pc${i}">…</td>`:""}</tr>`).join("")}</tbody></table>`}
  <div class="share">${esc(txt)}</div>
  <div class="row"><button id="cp">${DAILY?"Copy result":"Copy result and challenge link"}</button>${DAILY?"":`<button class="ghost" id="rs">Replay this deck</button><button class="ghost" id="ag">New deck</button>`}<button class="ghost" id="ch">Back to start</button></div></div>`;
  const again=s=>start(IMODE?"inst":false,s);document.getElementById("ag")?.addEventListener("click",()=>again());const seedNow=SEED;document.getElementById("rs")?.addEventListener("click",()=>again(seedNow));document.getElementById("ch").onclick=intro;
  document.getElementById("cp").onclick=async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent="Copied"}catch(err){e.target.textContent="Select the text above to copy"}};
- document.getElementById("cp").focus()}
-function intro(){IQ="";if(/^#[cuwr]-|^#daily/.test(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}home.hidden=true;busy=false;DAILY=false;IMODE=false;app.classList.remove("playing");save("cb-opts",S);
- const P=src(),cnt=f=>f?P.filter(r=>r.f===f).length:P.length,lv=S.L==="expert"&&live,done=load("cb-daily",{})[today()];
+ document.getElementById("cp").focus();if(DAILY)afterDaily()}
+function intro(){IQ="";window.scrollTo(0,0);if(/^#[cuwr]-|^#daily/.test(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}home.hidden=true;busy=false;DAILY=false;IMODE=false;app.classList.remove("playing");save("cb-opts",S);
+ const P=src(),cnt=f=>f?P.filter(r=>r.f===f).length:P.length,lv=S.L==="expert"&&live,done=null;
  const opt=(cls,k,on,n,d)=>`<button class="${on?"":"ghost"} ${cls}" data-k="${k}">${n}<small>${d}</small></button>`;
- app.innerHTML=`<div class="card"><div class="meta"><span>CATALOGUE DRAWER 002</span><span>${GAME[S.G]||GAME.hl}</span></div><div class="intro">
- <h2>Who has the bigger footprint?</h2>
+ app.innerHTML=`${heroHTML()}<div class="card"><div class="meta"><span>CATALOGUE DRAWER 002</span><span>${GAME[S.G]||GAME.hl}</span></div><div class="intro">
+ <h2>Free play</h2>
  ${S.G==="row"?`<ol><li>You start with three researchers in a ranked row, scores showing.</li>
  <li>Each new card hides its score. Judge from career length, team size, citation trend and best-known paper, then file it in the right spot.</li>
  <li>Every card joins the row, so the gaps get tighter as you go. Three lives.</li></ol>`:`<ol><li>The left card shows a researcher and their score. The right card hides it.</li>
  <li>Judge from career length, team size, citation trend and best-known paper: higher or lower?</li>
  <li>Three lives in free play. Arrow keys work too.</li></ol>`}</div>
  <div class="lbl">Game</div><div class="opts">${opt("gm","hl",S.G!=="row","Higher or lower","two cards, one hidden score")}${opt("gm","row",S.G==="row","File it","place each researcher in a ranked row")}</div>
- <div class="daily"><div><h3>Today's ten <small style="font:700 12px 'Courier Prime',monospace;color:#7a1f1a">higher or lower</small></h3><p>${done?`Done: ${done.grid} ${done.score}/${DAILY_N}. New set tomorrow.`:"Same ten calls for everyone today. Famous names, all fields, citations."}</p>${(()=>{const s=dailyStats();return s.played?`<p class="streak">${s.streak?`🔥 ${s.streak}-day streak · `:""}best ${s.best}/${DAILY_N} · ${s.played} played</p>`:""})()}</div><button id="dy" ${done?"disabled":""}>${done?"Played":"Play the daily"}</button></div>
  <div class="daily inst"><div><h3>Play your university</h3><p>Only researchers currently at one place, against each other. Uses the game, score type and twists you pick.</p>
  <div class="ipick">${live?`<input id="iq" placeholder="Type your university or institute" autocomplete="off" aria-label="Search institutions"><div id="ires"></div>`:""}
  <select id="isel" aria-label="Ready-made institutions">${INSTS.filter(x=>!x.hidden||INTERNAL).map(x=>`<option value="${esc(x.id)}">${live?"Ready-made: ":""}${x.note?"★ ":""}${esc(x.n)} (${fmt(x.count)})</option>`).join("")}</select>
@@ -410,7 +484,7 @@ function intro(){IQ="";if(/^#[cuwr]-|^#daily/.test(location.hash)){try{history.r
  isel.onchange=()=>{if(ires)ires.querySelectorAll(".ir").forEach(x=>x.classList.add("ghost"));choose(INSTS.find(x=>x.id===isel.value))};
  ifld.onchange=()=>{IF=ifld.value;count()};
  choose(INST&&!INST.live&&(!INST.hidden||INTERNAL)?INST:INSTS.find(x=>x.id===isel.value));if(INST&&!INST.live)isel.value=INST.id;
- ip.onclick=()=>{IF=ifld.value;IMODE=true;start("inst")};document.getElementById("dy").onclick=()=>start(true)}
+ ip.onclick=()=>{IF=ifld.value;IMODE=true;start("inst")};bindHero()}
 Promise.all([loadTopics(),fetch("inst/index.json").then(r=>r.json()).then(d=>{INSTS=d}).catch(()=>{}),fetch("pool.json").then(r=>r.json()).then(d=>{POOL=d}).catch(()=>{}),fetch("famous.json").then(r=>r.json()).then(d=>{FAM=d}).catch(()=>{}),probe()]).then(()=>{if(!FAM.length&&!POOL.length){app.innerHTML=`<div class="load">The card file didn't load. Reload the page to try again.</div>`;return}route()});
 async function route(){const h=location.hash.slice(1),p=h.split("-");
  if(h==="daily"){intro();return}
